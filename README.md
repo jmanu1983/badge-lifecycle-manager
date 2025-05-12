@@ -6,43 +6,43 @@
 ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0-red)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
-A **RESTful API** for managing the full lifecycle of access control badges — from provisioning through assignment, suspension, revocation, and return. Built with FastAPI, SQLAlchemy, and SQL Server.
+**API RESTful** pour la gestion du cycle de vie complet des badges de contrôle d'accès — du provisionnement à l'attribution, la suspension, la révocation et le retour. Construit avec FastAPI, SQLAlchemy et SQL Server.
 
-## Badge Lifecycle
+## Cycle de vie du badge
 
 ```
- PROVISION ──► ASSIGN ──► ACTIVE
-                              │
-                    ┌─────────┼──────────┐
-                    ▼         ▼          ▼
-               SUSPEND    REVOKE    REPORT LOST
-                    │         │          │
-                    ▼         │          │
-              REACTIVATE      │          │
-                    │         │          │
-                    └─────────┼──────────┘
-                              ▼
-                           RETURN ──► (re-assignable)
+ PROVISIONNEMENT ──► ATTRIBUTION ──► ACTIF
+                                       │
+                           ┌───────────┼────────────┐
+                           ▼           ▼            ▼
+                      SUSPENSION   RÉVOCATION   SIGNALÉ PERDU
+                           │           │            │
+                           ▼           │            │
+                     RÉACTIVATION      │            │
+                           │           │            │
+                           └───────────┼────────────┘
+                                       ▼
+                                    RETOURNÉ ──► (réattribuable)
 ```
 
-## Features
+## Fonctionnalités
 
-- **Full CRUD** — Provision, assign, suspend, reactivate, revoke, report lost, return
-- **Business Rules** — Max badges per person, validity windows, state machine enforcement
-- **Immutable Audit Log** — Every action is recorded with timestamp, operator, and IP
-- **Search & Filter** — Query badges by status, person; search persons by name/company
-- **Auto Swagger Docs** — Interactive API documentation at `/docs`
-- **SQL Server Backend** — Production-ready with SQLAlchemy ORM + pyodbc
+- **CRUD complet** — Provisionnement, attribution, suspension, réactivation, révocation, signalement perte, retour
+- **Règles métier** — Nombre max de badges par personne, fenêtres de validité, machine à états stricte
+- **Piste d'audit immuable** — Chaque action est enregistrée avec horodatage, opérateur et IP
+- **Recherche & filtrage** — Requêtes badges par statut/personne ; recherche personnes par nom/entreprise
+- **Documentation Swagger auto** — Documentation API interactive sur `/docs`
+- **Backend SQL Server** — Prêt pour la production avec SQLAlchemy ORM + pyodbc
 
-## Tech Stack
+## Stack technique
 
-| Component | Technology |
-|-----------|-----------|
+| Composant | Technologie |
+|-----------|------------|
 | Framework | FastAPI 0.110+ |
 | ORM | SQLAlchemy 2.0 |
-| Database | SQL Server 2019+ (pyodbc) |
+| Base de données | SQL Server 2019+ (pyodbc) |
 | Validation | Pydantic v2 |
-| Server | Uvicorn (ASGI) |
+| Serveur | Uvicorn (ASGI) |
 
 ## Installation
 
@@ -62,88 +62,88 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Edit `.env` with your SQL Server connection.
+Modifier `.env` avec votre connexion SQL Server.
 
-## Usage
+## Utilisation
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-Open http://localhost:8000/docs for the interactive Swagger UI.
+Ouvrir http://localhost:8000/docs pour l'interface Swagger interactive.
 
-### API Examples
+### Exemples d'API
 
 ```bash
-# Provision a new badge
+# Provisionner un nouveau badge
 curl -X POST http://localhost:8000/api/badges/ \
   -H "Content-Type: application/json" \
   -d '{"badge_number": "B-2026-001", "badge_type": "DESFire EV2"}'
 
-# Assign badge to a person
+# Attribuer un badge à une personne
 curl -X POST http://localhost:8000/api/badges/{badge_id}/assign \
   -H "Content-Type: application/json" \
   -d '{"person_id": "..."}'
 
-# Suspend a badge
+# Suspendre un badge
 curl -X POST http://localhost:8000/api/badges/{badge_id}/suspend \
-  -d '{"reason": "Security investigation"}'
+  -d '{"reason": "Enquête de sécurité"}'
 
-# View audit trail
+# Consulter la piste d'audit
 curl http://localhost:8000/api/audit/?hours=24
 ```
 
-## API Endpoints
+## Points d'accès API
 
 ### Badges
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/badges/` | List badges (filter by status, person) |
-| `POST` | `/api/badges/` | Provision a new badge |
-| `GET` | `/api/badges/{id}` | Get badge details |
-| `POST` | `/api/badges/{id}/assign` | Assign to a person |
-| `POST` | `/api/badges/{id}/suspend` | Temporarily suspend |
-| `POST` | `/api/badges/{id}/reactivate` | Reactivate suspended badge |
-| `POST` | `/api/badges/{id}/revoke` | Permanently revoke |
-| `POST` | `/api/badges/{id}/report-lost` | Report as lost |
-| `POST` | `/api/badges/{id}/return` | Mark as returned |
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| `GET` | `/api/badges/` | Lister les badges (filtrer par statut, personne) |
+| `POST` | `/api/badges/` | Provisionner un nouveau badge |
+| `GET` | `/api/badges/{id}` | Détails d'un badge |
+| `POST` | `/api/badges/{id}/assign` | Attribuer à une personne |
+| `POST` | `/api/badges/{id}/suspend` | Suspendre temporairement |
+| `POST` | `/api/badges/{id}/reactivate` | Réactiver un badge suspendu |
+| `POST` | `/api/badges/{id}/revoke` | Révoquer définitivement |
+| `POST` | `/api/badges/{id}/report-lost` | Signaler comme perdu |
+| `POST` | `/api/badges/{id}/return` | Marquer comme retourné |
 
-### Persons
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/persons/` | List/search persons |
-| `POST` | `/api/persons/` | Create person |
-| `GET` | `/api/persons/{id}` | Get person details |
-| `PATCH` | `/api/persons/{id}` | Update person |
+### Personnes
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| `GET` | `/api/persons/` | Lister/rechercher des personnes |
+| `POST` | `/api/persons/` | Créer une personne |
+| `GET` | `/api/persons/{id}` | Détails d'une personne |
+| `PATCH` | `/api/persons/{id}` | Modifier une personne |
 
 ### Audit
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/audit/` | Query audit trail |
-| `GET` | `/api/audit/stats` | Action statistics |
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| `GET` | `/api/audit/` | Consulter la piste d'audit |
+| `GET` | `/api/audit/stats` | Statistiques des actions |
 
-## Project Structure
+## Structure du projet
 
 ```
 badge-lifecycle-manager/
 ├── app/
-│   ├── main.py             # FastAPI application
-│   ├── config.py           # Environment configuration
-│   ├── database.py         # SQLAlchemy engine + session
+│   ├── main.py             # Application FastAPI
+│   ├── config.py           # Configuration environnement
+│   ├── database.py         # Engine SQLAlchemy + session
 │   ├── models/
-│   │   ├── badge.py        # Badge model + lifecycle states
-│   │   ├── person.py       # Person model
-│   │   └── audit_log.py    # Immutable audit log
+│   │   ├── badge.py        # Modèle badge + états du cycle de vie
+│   │   ├── person.py       # Modèle personne
+│   │   └── audit_log.py    # Journal d'audit immuable
 │   └── routers/
-│       ├── badges.py       # Badge CRUD + lifecycle endpoints
-│       ├── persons.py      # Person management
-│       └── audit.py        # Audit trail queries
+│       ├── badges.py       # CRUD badges + endpoints cycle de vie
+│       ├── persons.py      # Gestion des personnes
+│       └── audit.py        # Requêtes piste d'audit
 ├── tests/
 ├── .env.example
 ├── requirements.txt
 └── README.md
 ```
 
-## License
+## Licence
 
-This project is licensed under the MIT License.
+Ce projet est sous licence MIT.

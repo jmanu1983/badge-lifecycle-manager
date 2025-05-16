@@ -12,7 +12,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import engine, create_tables
-from app.routers import badges, persons, audit
+from app.routers import badges, persons, audit, aeos_sync
 
 
 @asynccontextmanager
@@ -44,6 +44,7 @@ app.add_middleware(
 app.include_router(badges.router, prefix="/api/badges", tags=["Badges"])
 app.include_router(persons.router, prefix="/api/persons", tags=["Persons"])
 app.include_router(audit.router, prefix="/api/audit", tags=["Audit"])
+app.include_router(aeos_sync.router, prefix="/api/aeos", tags=["AEOS Sync"])
 
 
 @app.get("/", tags=["Health"])

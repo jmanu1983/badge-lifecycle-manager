@@ -6,7 +6,7 @@
 ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0-red)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
-**API RESTful** pour la gestion du cycle de vie complet des badges de contrôle d'accès — du provisionnement à l'attribution, la suspension, la révocation et le retour. Construit avec FastAPI, SQLAlchemy et SQL Server.
+**API RESTful** pour la gestion du cycle de vie complet des badges de contrôle d'accès — du provisionnement à l'attribution, la suspension, la révocation et le retour. Inclut une synchronisation directe avec la table `dbo.[import]` de Nedap AEOS.
 
 ## Cycle de vie du badge
 
@@ -30,9 +30,38 @@
 - **CRUD complet** — Provisionnement, attribution, suspension, réactivation, révocation, signalement perte, retour
 - **Règles métier** — Nombre max de badges par personne, fenêtres de validité, machine à états stricte
 - **Piste d'audit immuable** — Chaque action est enregistrée avec horodatage, opérateur et IP
+- **Synchronisation AEOS** — Push vers `dbo.[import]` avec les vrais codes AEOS (`import_function`, `carriertype`, `badgenumber`, `personnelnr`…)
 - **Recherche & filtrage** — Requêtes badges par statut/personne ; recherche personnes par nom/entreprise
 - **Documentation Swagger auto** — Documentation API interactive sur `/docs`
 - **Backend SQL Server** — Prêt pour la production avec SQLAlchemy ORM + pyodbc
+
+## Intégration AEOS — Table `dbo.[import]`
+
+Le module de synchronisation écrit directement dans la table d'import AEOS, qui est la méthode standard d'ingestion en masse dans Nedap AEOS :
+
+| Action | `import_function` | `blocked` | Description |
+|--------|-------------------|-----------|-------------|
+| Badge ACTIF → AEOS | `9` | `0` | Crée/met à jour le porteur avec `personnelnr`, `lastname`, `initials`, `badgenumber`, `template`, `validfrom`/`validto` |
+| Badge RÉVOQUÉ/PERDU/SUSPENDU → AEOS | `6` | `1` | Bloque le porteur avec `personnelnr`, `badgenumber`, `blockreason` |
+
+### Codes `carriertype` AEOS
+
+| Code | Type |
+|------|------|
+| `1` | Employé |
+| `2` | Visiteur |
+| `5` | Prestataire |
+
+### Colonnes `dbo.[import]` utilisées
+
+```
+import_function, carriertype, personnelnr, lastname, initials,
+company, email, badgenumber, badgetype, blocked, blockreason,
+arrivaldatetime, leavedatetime, validfrom, validto,
+template, entrancegroupname, disabled
+```
+
+> La table complète contient 70 colonnes. Seules les colonnes nécessaires au cycle de vie des badges sont renseignées.
 
 ## Stack technique
 
@@ -41,6 +70,7 @@
 | Framework | FastAPI 0.110+ |
 | ORM | SQLAlchemy 2.0 |
 | Base de données | SQL Server 2019+ (pyodbc) |
+| AEOS sync | pyodbc direct vers `dbo.[import]` |
 | Validation | Pydantic v2 |
 | Serveur | Uvicorn (ASGI) |
 
@@ -63,6 +93,19 @@ cp .env.example .env
 ```
 
 Modifier `.env` avec votre connexion SQL Server.
+
+```ini
+# Base locale (badge-manager)
+DB_SERVER=votre-serveur-sql
+DB_NAME=badge_manager
+DB_USER=votre_utilisateur
+DB_PASSWORD=votre_mot_de_passe
+
+# AEOS (synchronisation import)
+AEOS_DB_SERVER=votre-serveur-aeos
+AEOS_DB_NAME=aeosdb
+AEOS_DEFAULT_CARRIER_TYPE=1
+```
 
 ## Utilisation
 
@@ -89,6 +132,14 @@ curl -X POST http://localhost:8000/api/badges/{badge_id}/assign \
 curl -X POST http://localhost:8000/api/badges/{badge_id}/suspend \
   -d '{"reason": "Enquête de sécurité"}'
 
+# Synchroniser un badge vers AEOS dbo.[import]
+curl -X POST http://localhost:8000/api/aeos/push \
+  -H "Content-Type: application/json" \
+  -d '{"badge_id": "...", "template": "Standard Employee", "carriertype": 1}'
+
+# Consulter le schéma dbo.[import]
+curl http://localhost:8000/api/aeos/import-table-schema
+
 # Consulter la piste d'audit
 curl http://localhost:8000/api/audit/?hours=24
 ```
@@ -107,6 +158,12 @@ curl http://localhost:8000/api/audit/?hours=24
 | `POST` | `/api/badges/{id}/revoke` | Révoquer définitivement |
 | `POST` | `/api/badges/{id}/report-lost` | Signaler comme perdu |
 | `POST` | `/api/badges/{id}/return` | Marquer comme retourné |
+
+### AEOS Sync
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| `POST` | `/api/aeos/push` | Synchroniser un badge vers `dbo.[import]` |
+| `GET` | `/api/aeos/import-table-schema` | Schéma de la table `dbo.[import]` |
 
 ### Personnes
 | Méthode | Endpoint | Description |
@@ -137,7 +194,8 @@ badge-lifecycle-manager/
 │   └── routers/
 │       ├── badges.py       # CRUD badges + endpoints cycle de vie
 │       ├── persons.py      # Gestion des personnes
-│       └── audit.py        # Requêtes piste d'audit
+│       ├── audit.py        # Requêtes piste d'audit
+│       └── aeos_sync.py    # Synchronisation vers dbo.[import] AEOS
 ├── tests/
 ├── .env.example
 ├── requirements.txt
